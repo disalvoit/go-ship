@@ -1,6 +1,11 @@
-FROM golang:1.24-alpine
+FROM golang:1.24-alpine AS build
 WORKDIR /src
 COPY . .
-RUN go build -o /usr/local/bin/server ./cmd/server
+ARG TARGETARCH=amd64
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} \
+    go build -trimpath -ldflags="-s -w -buildid=" -o /out/server ./cmd/server
+
+FROM scratch
+COPY --from=build /out/server /server
 EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/server", "0.0.0.0:8080"]
+ENTRYPOINT ["/server", "0.0.0.0:8080"]

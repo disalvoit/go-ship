@@ -16,12 +16,22 @@ a CI workflow that runs the budget before anything merges.
 
 ```bash
 go test ./...              # visible suite + the episode-7 budget
-bash heldout/check.sh      # the ship gate: FAILS on this branch
+make dist                  # dist/server-linux-amd64 + dist/server-linux-arm64
+docker build -t go-ship .  # scratch image, one binary
+bash heldout/check.sh      # the ship gate: green on this branch
 ```
 
-The starter Dockerfile is the one everybody writes first: `FROM golang:1.24-alpine`, copy the source
-in, `go build`. It ships the whole toolchain and the build cache with the binary. `make dist` does
-not exist, `-trimpath` and `-s -w` are not used, and there is no workflow.
+On `main` the Dockerfile is the one everybody writes first: `FROM golang:1.24-alpine`, copy the
+source in, `go build`. It ships the whole toolchain and the build cache with the binary (511 MB),
+`make dist` does not exist, `-trimpath` and `-s -w` are not used, and there is no workflow.
+
+## Shipping (episode 8)
+
+- `CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -buildid="` — static, stripped, path-free
+- plain build 8,157,459 B (arm64) → stripped 5,505,172 B arm64 / 5,836,948 B amd64; two checkouts
+  produce the same sha256
+- image `FROM scratch` + one binary: 511 MB → 2.28 MB compressed (7.79 MB in `docker image ls`)
+- `.github/workflows/ci.yml` runs `bash heldout/check.sh` on every push
 
 ## The gate (held-out)
 
